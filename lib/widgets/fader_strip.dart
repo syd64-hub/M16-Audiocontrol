@@ -106,7 +106,7 @@ class FaderStrip extends StatelessWidget {
                 ),
               ),
             ),
-          // Pan (double-tap resets to center 0)
+          // Pan (double-tap resets to center 0, with center tick mark)
           if (pan != null && onPanChanged != null)
             GestureDetector(
               onDoubleTap: () => onPanChanged!(0.0),
@@ -118,23 +118,33 @@ class FaderStrip extends StatelessWidget {
                         style:
                             TextStyle(fontSize: 9, color: MixerTheme.textMuted)),
                     Expanded(
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 2.5,
-                          thumbShape:
-                              const RoundSliderThumbShape(enabledThumbRadius: 5),
-                          overlayShape:
-                              const RoundSliderOverlayShape(overlayRadius: 7),
-                          activeTrackColor: MixerTheme.amber,
-                          inactiveTrackColor: MixerTheme.bgDarkest,
-                          thumbColor: Colors.white70,
-                        ),
-                        child: Slider(
-                          value: pan!,
-                          min: -1.0,
-                          max: 1.0,
-                          onChanged: onPanChanged,
-                        ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 1.8,
+                            height: 11,
+                            color: MixerTheme.amber.withValues(alpha: 0.75),
+                          ),
+                          SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              trackHeight: 2.5,
+                              thumbShape:
+                                  const RoundSliderThumbShape(enabledThumbRadius: 5),
+                              overlayShape:
+                                  const RoundSliderOverlayShape(overlayRadius: 7),
+                              activeTrackColor: MixerTheme.amber,
+                              inactiveTrackColor: MixerTheme.bgDarkest,
+                              thumbColor: Colors.white70,
+                            ),
+                            child: Slider(
+                              value: pan!,
+                              min: -1.0,
+                              max: 1.0,
+                              onChanged: onPanChanged,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const Text('R',

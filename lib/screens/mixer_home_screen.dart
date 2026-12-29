@@ -487,52 +487,58 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                 const SizedBox(height: 10),
                 _groupBox(
                   title: 'SOURCE',
-                  child: Row(
+                  child: Column(
                     children: [
-                      _miniToggle('LINE', ch.source == 'LINE', () {
-                        state.update(() {
-                          if (ch.source != 'LINE') {
-                            ch.source = 'LINE';
-                            ch.gainDb = 6.0;
-                          }
-                        });
-                      }),
-                      const SizedBox(width: 4),
-                      _miniToggle('MIC', ch.source == 'MIC', () {
-                        state.update(() {
-                          if (ch.source != 'MIC') {
-                            ch.source = 'MIC';
-                            ch.gainDb = 16.0;
-                          }
-                        });
-                      }),
+                      Row(
+                        children: [
+                          _miniToggle('LINE', ch.source == 'LINE', () {
+                            state.update(() {
+                              if (ch.source != 'LINE') {
+                                ch.source = 'LINE';
+                                ch.gainDb = 6.0;
+                              }
+                            });
+                          }),
+                          const SizedBox(width: 4),
+                          _miniToggle('MIC', ch.source == 'MIC', () {
+                            state.update(() {
+                              if (ch.source != 'MIC') {
+                                ch.source = 'MIC';
+                                ch.gainDb = 16.0;
+                              }
+                            });
+                          }),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _numericGainStepper(
+                        label: ch.source == 'MIC' ? 'Gain [dB] (+10..+46)' : 'Gain [dB] (-18..+18)',
+                        value: ch.source == 'MIC'
+                            ? ch.gainDb.clamp(10.0, 46.0)
+                            : ch.gainDb.clamp(-18.0, 18.0),
+                        min: ch.source == 'MIC' ? 10.0 : -18.0,
+                        max: ch.source == 'MIC' ? 46.0 : 18.0,
+                        step: 0.5,
+                        defaultValue: ch.source == 'MIC' ? 16.0 : 6.0,
+                        decimals: 1,
+                        suffix: ' dB',
+                        showPlus: true,
+                        onChanged: (v) => state.update(() => ch.gainDb = v),
+                      ),
+                      const SizedBox(height: 6),
+                      _numericGainStepper(
+                        label: 'Delay [ms] (0..15)',
+                        value: ch.delayMs.clamp(0.0, 15.0),
+                        min: 0.0,
+                        max: 15.0,
+                        step: 0.05,
+                        defaultValue: 0.0,
+                        decimals: 2,
+                        suffix: ' ms',
+                        onChanged: (v) => state.update(() => ch.delayMs = v),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 10),
-                _numericGainStepper(
-                  label: ch.source == 'MIC' ? 'Gain [dB] (+10..+46)' : 'Gain [dB] (-18..+18)',
-                  value: ch.source == 'MIC'
-                      ? ch.gainDb.clamp(10.0, 46.0)
-                      : ch.gainDb.clamp(-18.0, 18.0),
-                  min: ch.source == 'MIC' ? 10.0 : -18.0,
-                  max: ch.source == 'MIC' ? 46.0 : 18.0,
-                  step: 0.5,
-                  defaultValue: ch.source == 'MIC' ? 16.0 : 6.0,
-                  decimals: 1,
-                  suffix: ' dB',
-                  showPlus: true,
-                  onChanged: (v) => state.update(() => ch.gainDb = v),
-                ),
-                _compactSlider(
-                  'Delay [ms]',
-                  ch.delayMs,
-                  0,
-                  15,
-                  (v) => state.update(() => ch.delayMs = (v * 20).round() / 20.0),
-                  defaultValue: 0,
-                  divisions: 300,
-                  decimals: 2,
                 ),
               ],
             ),
@@ -782,7 +788,7 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                         () => state.update(() => ch.hpEnabled = !ch.hpEnabled)),
                     const SizedBox(width: 4),
                     SizedBox(
-                      width: 130,
+                      width: 165,
                       child: _numericGainStepper(
                         label: '',
                         value: ch.hpFreqHz.clamp(20, 20000),
@@ -1247,7 +1253,8 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                       });
                     }),
                     const SizedBox(width: 4),
-                    Expanded(
+                    SizedBox(
+                      width: 112,
                       child: _numericGainStepper(
                         label: '',
                         value: m.hpFilter.freqHz.clamp(20, 20000),
@@ -1278,7 +1285,8 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                       });
                     }),
                     const SizedBox(width: 4),
-                    Expanded(
+                    SizedBox(
+                      width: 112,
                       child: _numericGainStepper(
                         label: '',
                         value: m.lpFilter.freqHz.clamp(20, 20000),
@@ -2707,53 +2715,22 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
     int? decimals,
     bool showCenterMark = false,
   }) {
-    final textVal = decimals != null
-        ? value.toStringAsFixed(decimals)
-        : value.toStringAsFixed(value.abs() < 10 ? 1 : 0);
-    return GestureDetector(
-      onDoubleTap: () => onChanged(defaultValue.clamp(min, max)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 11.5, color: MixerTheme.textSecondary)),
-              Text(textVal, style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace')),
-            ],
-          ),
-          SizedBox(
-            height: 24,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (showCenterMark)
-                  Container(
-                    width: 2,
-                    height: 12,
-                    color: MixerTheme.textSecondary.withValues(alpha: 0.65),
-                  ),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
-                    activeTrackColor: MixerTheme.amber,
-                    inactiveTrackColor: MixerTheme.bgDarkest,
-                    thumbColor: const Color(0xFFD5D9DE),
-                  ),
-                  child: Slider(
-                    value: value.clamp(min, max),
-                    min: min,
-                    max: max,
-                    divisions: divisions,
-                    onChanged: onChanged,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+    final step = divisions != null && divisions > 0
+        ? (max - min) / divisions
+        : ((max - min) <= 20 ? 0.5 : 1.0);
+    final dec = decimals ?? (step < 0.1 ? 2 : (step < 1 ? 1 : 0));
+    final displayText = value.toStringAsFixed(dec);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: _NumericStepperField(
+        label: label,
+        displayText: displayText,
+        value: value.clamp(min, max),
+        min: min,
+        max: max,
+        step: step,
+        defaultValue: defaultValue.clamp(min, max),
+        onChanged: onChanged,
       ),
     );
   }
@@ -2919,7 +2896,7 @@ class _NumericStepperFieldState extends State<_NumericStepperField> {
           const SizedBox(height: 3),
         ],
         Container(
-          height: 32,
+          height: 28,
           decoration: BoxDecoration(
             color: MixerTheme.bgDarkest,
             borderRadius: BorderRadius.circular(3),
@@ -2936,13 +2913,13 @@ class _NumericStepperFieldState extends State<_NumericStepperField> {
                 onTapUp: (_) => _stopRepeat(),
                 onTapCancel: _stopRepeat,
                 child: Container(
-                  width: 30,
+                  width: 24,
                   height: double.infinity,
                   decoration: const BoxDecoration(
                     color: MixerTheme.bgPanel,
                     borderRadius: BorderRadius.horizontal(left: Radius.circular(2)),
                   ),
-                  child: const Icon(Icons.chevron_left, size: 22, color: MixerTheme.textPrimary),
+                  child: const Icon(Icons.chevron_left, size: 19, color: MixerTheme.textPrimary),
                 ),
               ),
               // Editable center number (double-tap resets ONLY here, not on arrows!)
@@ -2990,13 +2967,13 @@ class _NumericStepperFieldState extends State<_NumericStepperField> {
                 onTapUp: (_) => _stopRepeat(),
                 onTapCancel: _stopRepeat,
                 child: Container(
-                  width: 30,
+                  width: 24,
                   height: double.infinity,
                   decoration: const BoxDecoration(
                     color: MixerTheme.bgPanel,
                     borderRadius: BorderRadius.horizontal(right: Radius.circular(2)),
                   ),
-                  child: const Icon(Icons.chevron_right, size: 22, color: MixerTheme.textPrimary),
+                  child: const Icon(Icons.chevron_right, size: 19, color: MixerTheme.textPrimary),
                 ),
               ),
             ],
