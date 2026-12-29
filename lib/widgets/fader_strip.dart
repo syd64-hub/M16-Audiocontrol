@@ -144,26 +144,11 @@ class FaderStrip extends StatelessWidget {
                 ),
               ),
             ),
-          // dB Readout
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            padding: const EdgeInsets.symmetric(vertical: 1.5),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: MixerTheme.bgDarkest,
-              borderRadius: BorderRadius.circular(2),
-              border: Border.all(color: MixerTheme.border),
-            ),
-            child: Text(
-              dbText,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.bold,
-                color: MixerTheme.textPrimary,
-              ),
-            ),
+          // dB Readout (click to type exact dB value)
+          _EditableDbBox(
+            dbText: dbText,
+            isMainScale: isMainScale,
+            onLevelChanged: onLevelChanged,
           ),
           // Fader + VU Meter (+ vertical custom channel name in ice blue)
           Expanded(
@@ -549,6 +534,121 @@ class _MetallicVerticalFader extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _EditableDbBox extends StatefulWidget {
+  final String dbText;
+  final bool isMainScale;
+  final ValueChanged<double> onLevelChanged;
+
+  const _EditableDbBox({
+    required this.dbText,
+    required this.isMainScale,
+    required this.onLevelChanged,
+  });
+
+  @override
+  State<_EditableDbBox> createState() => _EditableDbBoxState();
+}
+
+class _EditableDbBoxState extends State<_EditableDbBox> {
+  bool _editing = false;
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+    _focusNode = FocusNode()
+      ..addListener(() {
+        if (!_focusNode.hasFocus && _editing) {
+          _commit();
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _startEdit() {
+    _controller.text = widget.dbText == '-∞' ? '' : widget.dbText.replaceAll('+', '');
+    setState(() => _editing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  void _commit() {
+    final raw = _controller.text.trim().toLowerCase();
+    if (raw == '-inf' || raw == '-∞' || raw == 'inf') {
+      widget.onLevelChanged(0.0);
+    } else {
+      final parsed = double.tryParse(raw.replaceAll(',', '.'));
+      if (parsed != null) {
+        final maxDb = widget.isMainScale ? 12.0 : 0.0;
+        final range = maxDb + 60.0;
+        final clampedDb = parsed.clamp(-60.0, maxDb);
+        final norm = ((clampedDb + 60.0) / range).clamp(0.0, 1.0);
+        widget.onLevelChanged(norm);
+      }
+    }
+    if (mounted) setState(() => _editing = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _editing ? null : _startEdit,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(vertical: 1.5, horizontal: 2),
+        width: double.infinity,
+        height: 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: MixerTheme.bgDarkest,
+          borderRadius: BorderRadius.circular(2),
+          border: Border.all(
+            color: _editing ? MixerTheme.amber : MixerTheme.border,
+          ),
+        ),
+        child: _editing
+            ? TextField(
+                controller: _controller,
+                focusNode: _focusNode,
+                textAlign: TextAlign.center,
+                keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.bold,
+                  color: MixerTheme.amber,
+                ),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                ),
+                onSubmitted: (_) => _commit(),
+              )
+            : Text(
+                widget.dbText,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.bold,
+                  color: MixerTheme.textPrimary,
+                ),
+              ),
+      ),
     );
   }
 }

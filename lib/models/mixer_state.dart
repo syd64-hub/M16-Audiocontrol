@@ -213,6 +213,11 @@ class FxState {
   double reverbDecaySec = 0.5;
   double reverbPreDelayMs = 10;
   bool reverbEqEnabled = true;
+  List<EqBand> reverbEqBands = [
+    EqBand(freqHz: 500),
+    EqBand(freqHz: 1000),
+    EqBand(freqHz: 2000),
+  ];
   CrossoverFilter reverbHp = CrossoverFilter(freqHz: 250);
   CrossoverFilter reverbLp = CrossoverFilter(freqHz: 6000);
   double reverbReturn = 0.0;
