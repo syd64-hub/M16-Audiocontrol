@@ -115,7 +115,7 @@ class ChannelState {
         linked = false,
         gainDb = 0.0,
         delayMs = 0.0,
-        faderLevel = 0.72,
+        faderLevel = 5.0 / 9.0, // -20 dB default
         pan = 0.0,
         mute = false,
         solo = false,
@@ -266,6 +266,10 @@ class MixerState extends ChangeNotifier {
 
   List<bool> activeMuteGroups = List.filled(4, false);
   List<bool> activeSoloGroups = List.filled(4, false);
+
+  // LEVEL tab AUX1-4 output faders (-60 to +12 dB, default -20 dB)
+  List<double> auxOutLevels = List.filled(4, 5.0 / 9.0);
+  List<bool> auxOutMutes = List.filled(4, false);
 
   // Visibility state for the "VER" tab
   List<bool> visibleChannels = List.filled(16, true);

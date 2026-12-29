@@ -26,8 +26,8 @@ class _EqGraphState extends State<EqGraph> {
 
   static const double minFreq = 20.0;
   static const double maxFreq = 20000.0;
-  static const double minDb = -15.0;
-  static const double maxDb = 15.0;
+  static const double minDb = -20.0;
+  static const double maxDb = 20.0;
 
   double _freqToX(double freq, double width) {
     final logMin = math.log(minFreq) / math.ln10;
@@ -143,39 +143,66 @@ class _EqGraphPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    final gridPaint = Paint()
-      ..color = const Color(0xFF2A2E33)
-      ..strokeWidth = 0.8;
+    // Subtle dark gradient backdrop
+    final bgRect = Rect.fromLTWH(0, 0, w, h);
+    canvas.drawRect(
+      bgRect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF14181F),
+            Color(0xFF0C0E12),
+            Color(0xFF14181F),
+          ],
+        ).createShader(bgRect),
+    );
 
-    // Horizontal dB lines
-    for (final db in [-12.0, -6.0, 0.0, 6.0, 12.0]) {
+    final minorGridPaint = Paint()
+      ..color = const Color(0xFF7FDBFF).withValues(alpha: 0.16)
+      ..strokeWidth = 0.7;
+    final majorGridPaint = Paint()
+      ..color = const Color(0xFF7FDBFF).withValues(alpha: 0.34)
+      ..strokeWidth = 1.0;
+
+    // Horizontal dB lines + right-side labels (-20 to +20 step 5)
+    const dbLabels = [20.0, 15.0, 10.0, 5.0, 0.0, -5.0, -10.0, -15.0, -20.0];
+    for (final db in dbLabels) {
       final y = dbToY(db, h);
       canvas.drawLine(
         Offset(0, y),
         Offset(w, y),
         db == 0
             ? (Paint()
-              ..color = const Color(0xFF5C636B)
-              ..strokeWidth = 1.2)
-            : gridPaint,
+              ..color = const Color(0xFF7FDBFF).withValues(alpha: 0.7)
+              ..strokeWidth = 1.4)
+            : majorGridPaint,
       );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: db > 0 ? '+${db.toInt()}' : db.toInt().toString(),
+          style: TextStyle(
+            color: db == 0 ? MixerTheme.amber : const Color(0xFF7FDBFF),
+            fontSize: 9.5,
+            fontWeight: db == 0 ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(w - tp.width - 4, (y - tp.height / 2).clamp(1.0, h - tp.height - 1)));
     }
 
-    // Vertical log frequency lines
-    const freqs = [
-      30.0,
-      50.0,
-      100.0,
-      200.0,
-      500.0,
-      1000.0,
-      2000.0,
-      5000.0,
-      10000.0
-    ];
-    for (final f in freqs) {
+    // Vertical log frequency lines (minor & major)
+    const majorFreqs = [50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0];
+    const minorFreqs = [30.0, 40.0, 60.0, 70.0, 80.0, 90.0, 300.0, 400.0, 600.0, 700.0, 800.0, 900.0, 3000.0, 4000.0, 6000.0, 7000.0, 8000.0, 9000.0];
+    for (final f in minorFreqs) {
       final x = freqToX(f, w);
-      canvas.drawLine(Offset(x, 0), Offset(x, h), gridPaint);
+      canvas.drawLine(Offset(x, 0), Offset(x, h), minorGridPaint);
+    }
+    for (final f in majorFreqs) {
+      final x = freqToX(f, w);
+      canvas.drawLine(Offset(x, 0), Offset(x, h), majorGridPaint);
     }
 
     // Frequency Labels
@@ -195,8 +222,10 @@ class _EqGraphPainter extends CustomPainter {
       tp.paint(canvas, Offset(x, h - tp.height - 2));
     }
 
-    // Composite response curve
+    // Composite response curve + translucent fill
+    final zeroY = dbToY(0, h);
     final path = Path();
+    final fillPath = Path();
     const samples = 140;
     final logMin = math.log(minFreq) / math.ln10;
     final logMax = math.log(maxFreq) / math.ln10;
@@ -225,11 +254,32 @@ class _EqGraphPainter extends CustomPainter {
       final y = dbToY(db, h);
       if (i == 0) {
         path.moveTo(x, y);
+        fillPath.moveTo(x, zeroY);
+        fillPath.lineTo(x, y);
       } else {
         path.lineTo(x, y);
+        fillPath.lineTo(x, y);
       }
     }
+    fillPath.lineTo(w, zeroY);
+    fillPath.close();
 
+    // Soft translucent amber fill
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..color = MixerTheme.amber.withValues(alpha: 0.14)
+        ..style = PaintingStyle.fill,
+    );
+    // Soft glow stroke
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = MixerTheme.amber.withValues(alpha: 0.35)
+        ..strokeWidth = 5.0
+        ..style = PaintingStyle.stroke,
+    );
+    // Crisp foreground curve
     canvas.drawPath(
       path,
       Paint()
@@ -238,21 +288,22 @@ class _EqGraphPainter extends CustomPainter {
         ..style = PaintingStyle.stroke,
     );
 
-    // Larger draggable band dots
+    // Larger draggable band dots with subtle halo
     for (int i = 0; i < bands.length; i++) {
       final b = bands[i];
       if (!b.enabled) continue;
       final x = freqToX(b.freqHz, w);
       final y = dbToY(b.gainDb, h);
       final color = MixerTheme.eqBandColors[i % MixerTheme.eqBandColors.length];
-      canvas.drawCircle(Offset(x, y), 8.0, Paint()..color = color);
+      canvas.drawCircle(Offset(x, y), 9.5, Paint()..color = color.withValues(alpha: 0.24));
+      canvas.drawCircle(Offset(x, y), 6.5, Paint()..color = color);
       canvas.drawCircle(
         Offset(x, y),
-        8.0,
+        6.5,
         Paint()
           ..color = Colors.black
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4,
+          ..strokeWidth = 1.2,
       );
     }
   }

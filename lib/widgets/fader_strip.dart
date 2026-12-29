@@ -173,19 +173,23 @@ class FaderStrip extends StatelessWidget {
                 children: [
                   if (customName != null && customName!.trim().isNotEmpty)
                     SizedBox(
-                      width: 14,
-                      child: Center(
-                        child: RotatedBox(
-                          quarterTurns: 3,
-                          child: Text(
-                            customName!.trim(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: iceBlue,
-                              letterSpacing: 0.6,
+                      width: 17,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: RotatedBox(
+                            quarterTurns: 3,
+                            child: Text(
+                              customName!.trim(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: iceBlue,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                           ),
                         ),
