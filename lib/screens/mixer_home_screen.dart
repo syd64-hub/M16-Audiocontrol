@@ -202,6 +202,16 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
         return _buildMainPanel();
       case EditTab.fx:
         return _buildFxPanel();
+      case EditTab.aux1:
+        return _buildAuxPanel(0);
+      case EditTab.aux2:
+        return _buildAuxPanel(1);
+      case EditTab.aux3:
+        return _buildAuxPanel(2);
+      case EditTab.aux4:
+        return _buildAuxPanel(3);
+      case EditTab.setup:
+        return _buildSetupPanel();
       case EditTab.level:
         return _buildLevelPanel();
       case EditTab.ver:
@@ -474,36 +484,30 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                     _miniToggle('LINK', ch.linked, () => _onLinkPressed(ch)),
                   ],
                 ),
-                const SizedBox(height: 14),
-                const Text(
-                  'SOURCE',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: MixerTheme.textSecondary,
+                const SizedBox(height: 10),
+                _groupBox(
+                  title: 'SOURCE',
+                  child: Row(
+                    children: [
+                      _miniToggle('LINE', ch.source == 'LINE', () {
+                        state.update(() {
+                          if (ch.source != 'LINE') {
+                            ch.source = 'LINE';
+                            ch.gainDb = 6.0;
+                          }
+                        });
+                      }),
+                      const SizedBox(width: 4),
+                      _miniToggle('MIC', ch.source == 'MIC', () {
+                        state.update(() {
+                          if (ch.source != 'MIC') {
+                            ch.source = 'MIC';
+                            ch.gainDb = 16.0;
+                          }
+                        });
+                      }),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    _miniToggle('LINE', ch.source == 'LINE', () {
-                      state.update(() {
-                        if (ch.source != 'LINE') {
-                          ch.source = 'LINE';
-                          ch.gainDb = 6.0;
-                        }
-                      });
-                    }),
-                    const SizedBox(width: 4),
-                    _miniToggle('MIC', ch.source == 'MIC', () {
-                      state.update(() {
-                        if (ch.source != 'MIC') {
-                          ch.source = 'MIC';
-                          ch.gainDb = 16.0;
-                        }
-                      });
-                    }),
-                  ],
                 ),
                 const SizedBox(height: 10),
                 _numericGainStepper(
@@ -534,117 +538,119 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
             ),
           ),
           const VerticalDivider(color: MixerTheme.border, width: 10),
-          // Col 2: GATE & CMP (exact M16 ranges)
+          // Col 2: GATE & CMP (exact M16 ranges, light group borders)
           SizedBox(
-            width: 190,
+            width: 196,
             child: ListView(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('GATE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                    _miniToggle(ch.gateEnabled ? 'ON' : 'OFF', ch.gateEnabled,
-                        () => state.update(() => ch.gateEnabled = !ch.gateEnabled)),
-                  ],
+                _groupBox(
+                  title: 'GATE',
+                  trailing: _miniToggle(ch.gateEnabled ? 'ON' : 'OFF', ch.gateEnabled,
+                      () => state.update(() => ch.gateEnabled = !ch.gateEnabled)),
+                  child: Column(
+                    children: [
+                      _compactSlider(
+                        'THR (dBfs)',
+                        ch.gateThreshold.clamp(-80, -50),
+                        -80,
+                        -50,
+                        (v) => state.update(() => ch.gateThreshold = (v / 5).round() * 5.0),
+                        defaultValue: -80,
+                        divisions: 6,
+                      ),
+                      _compactSlider(
+                        'REL (ms)',
+                        ch.gateReleaseMs.clamp(1, 1000),
+                        1,
+                        1000,
+                        (v) => state.update(() => ch.gateReleaseMs = _nearestGateTime(v)),
+                        defaultValue: 200,
+                      ),
+                      _compactSlider(
+                        'ATK (ms)',
+                        ch.gateAttackMs.clamp(1, 1000),
+                        1,
+                        1000,
+                        (v) => state.update(() => ch.gateAttackMs = _nearestGateTime(v)),
+                        defaultValue: 200,
+                      ),
+                      _compactSlider(
+                        'HOLD (ms)',
+                        ch.gateHoldMs.clamp(0, 10000),
+                        0,
+                        10000,
+                        (v) => state.update(() => ch.gateHoldMs = (v / 50).round() * 50.0),
+                        defaultValue: 50,
+                        divisions: 200,
+                      ),
+                    ],
+                  ),
                 ),
-                _compactSlider(
-                  'THR (dBfs)',
-                  ch.gateThreshold.clamp(-80, -50),
-                  -80,
-                  -50,
-                  (v) => state.update(() => ch.gateThreshold = (v / 5).round() * 5.0),
-                  defaultValue: -80,
-                  divisions: 6,
-                ),
-                _compactSlider(
-                  'REL (ms)',
-                  ch.gateReleaseMs.clamp(1, 1000),
-                  1,
-                  1000,
-                  (v) => state.update(() => ch.gateReleaseMs = _nearestGateTime(v)),
-                  defaultValue: 200,
-                ),
-                _compactSlider(
-                  'ATK (ms)',
-                  ch.gateAttackMs.clamp(1, 1000),
-                  1,
-                  1000,
-                  (v) => state.update(() => ch.gateAttackMs = _nearestGateTime(v)),
-                  defaultValue: 200,
-                ),
-                _compactSlider(
-                  'HOLD (ms)',
-                  ch.gateHoldMs.clamp(0, 10000),
-                  0,
-                  10000,
-                  (v) => state.update(() => ch.gateHoldMs = (v / 50).round() * 50.0),
-                  defaultValue: 50,
-                  divisions: 200,
-                ),
-                const Divider(color: MixerTheme.border, height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('CMP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                    _miniToggle(ch.cmpEnabled ? 'ON' : 'OFF', ch.cmpEnabled,
-                        () => state.update(() => ch.cmpEnabled = !ch.cmpEnabled)),
-                  ],
-                ),
-                _compactSlider(
-                  'THR (dBfs)',
-                  ch.cmpThreshold.clamp(-30, 0),
-                  -30,
-                  0,
-                  (v) => state.update(() => ch.cmpThreshold = (v * 5).round() / 5.0),
-                  defaultValue: 0,
-                  divisions: 150,
-                  decimals: 1,
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('RTO (I:O)', style: TextStyle(fontSize: 11.5, color: MixerTheme.textSecondary)),
-                    DropdownButton<String>(
-                      value: ratios.contains(ch.cmpRatio) ? ch.cmpRatio : '32:1',
-                      isDense: true,
-                      dropdownColor: MixerTheme.bgPanel,
-                      style: const TextStyle(fontSize: 11.5, color: MixerTheme.textPrimary),
-                      items: ratios
-                          .map((r) => DropdownMenuItem(value: r, child: Text(r)))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) state.update(() => ch.cmpRatio = v);
-                      },
-                    ),
-                  ],
-                ),
-                _compactSlider(
-                  'KNEE (%)',
-                  ch.cmpKnee.clamp(0, 100),
-                  0,
-                  100,
-                  (v) => state.update(() => ch.cmpKnee = v.roundToDouble()),
-                  defaultValue: 0,
-                  divisions: 100,
-                  decimals: 0,
-                ),
-                _compactSlider(
-                  'REL (sec)',
-                  ch.cmpReleaseSec.clamp(0.1, 15.0),
-                  0.1,
-                  15.0,
-                  (v) => state.update(() => ch.cmpReleaseSec = _nearestIn(_cmpRelSteps, v)),
-                  defaultValue: 0.3,
-                  decimals: 2,
-                ),
-                _compactSlider(
-                  'ATK (ms)',
-                  ch.cmpAttackMs.clamp(0.1, 1000.0),
-                  0.1,
-                  1000.0,
-                  (v) => state.update(() => ch.cmpAttackMs = _nearestIn(_cmpAtkSteps, v)),
-                  defaultValue: 50,
-                  decimals: 1,
+                const SizedBox(height: 6),
+                _groupBox(
+                  title: 'CMP',
+                  trailing: _miniToggle(ch.cmpEnabled ? 'ON' : 'OFF', ch.cmpEnabled,
+                      () => state.update(() => ch.cmpEnabled = !ch.cmpEnabled)),
+                  child: Column(
+                    children: [
+                      _compactSlider(
+                        'THR (dBfs)',
+                        ch.cmpThreshold.clamp(-30, 0),
+                        -30,
+                        0,
+                        (v) => state.update(() => ch.cmpThreshold = (v * 5).round() / 5.0),
+                        defaultValue: 0,
+                        divisions: 150,
+                        decimals: 1,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('RTO (I:O)', style: TextStyle(fontSize: 11.5, color: MixerTheme.textSecondary)),
+                          DropdownButton<String>(
+                            value: ratios.contains(ch.cmpRatio) ? ch.cmpRatio : '32:1',
+                            isDense: true,
+                            dropdownColor: MixerTheme.bgPanel,
+                            style: const TextStyle(fontSize: 11.5, color: MixerTheme.textPrimary),
+                            items: ratios
+                                .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) state.update(() => ch.cmpRatio = v);
+                            },
+                          ),
+                        ],
+                      ),
+                      _compactSlider(
+                        'KNEE (%)',
+                        ch.cmpKnee.clamp(0, 100),
+                        0,
+                        100,
+                        (v) => state.update(() => ch.cmpKnee = v.roundToDouble()),
+                        defaultValue: 0,
+                        divisions: 100,
+                        decimals: 0,
+                      ),
+                      _compactSlider(
+                        'REL (sec)',
+                        ch.cmpReleaseSec.clamp(0.1, 15.0),
+                        0.1,
+                        15.0,
+                        (v) => state.update(() => ch.cmpReleaseSec = _nearestIn(_cmpRelSteps, v)),
+                        defaultValue: 0.3,
+                        decimals: 2,
+                      ),
+                      _compactSlider(
+                        'ATK (ms)',
+                        ch.cmpAttackMs.clamp(0.1, 1000.0),
+                        0.1,
+                        1000.0,
+                        (v) => state.update(() => ch.cmpAttackMs = _nearestIn(_cmpAtkSteps, v)),
+                        defaultValue: 50,
+                        decimals: 1,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -772,35 +778,42 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    _miniToggle('HPF ${ch.hpFreqHz.toInt()} Hz', ch.hpEnabled,
+                    _miniToggle('HPF', ch.hpEnabled,
                         () => state.update(() => ch.hpEnabled = !ch.hpEnabled)),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 3,
-                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                          activeTrackColor: MixerTheme.amber,
-                          inactiveTrackColor: MixerTheme.bgDarkest,
-                          thumbColor: const Color(0xFFD5D9DE),
-                        ),
-                        child: Slider(
-                          value: ch.hpFreqHz.clamp(20, 20000),
-                          min: 20,
-                          max: 20000,
-                          onChanged: (v) => state.update(() => ch.hpFreqHz = v),
-                        ),
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      width: 130,
+                      child: _numericGainStepper(
+                        label: '',
+                        value: ch.hpFreqHz.clamp(20, 20000),
+                        min: 20,
+                        max: 20000,
+                        step: 1,
+                        defaultValue: 50,
+                        decimals: 0,
+                        suffix: ' Hz',
+                        onChanged: (v) => state.update(() => ch.hpFreqHz = v),
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 6),
                     _miniToggle('EQ Morph', ch.eqMorph,
                         () => state.update(() => ch.eqMorph = !ch.eqMorph)),
                     const SizedBox(width: 4),
-                    _miniToggle('FBK 1', ch.fbkElim1,
-                        () => state.update(() => ch.fbkElim1 = !ch.fbkElim1)),
+                    _miniToggle('FBK 1', ch.fbkElim1, () {
+                      state.update(() {
+                        final next = !ch.fbkElim1;
+                        ch.fbkElim1 = next;
+                        if (next) ch.fbkElim2 = false;
+                      });
+                    }),
                     const SizedBox(width: 4),
-                    _miniToggle('FBK 2', ch.fbkElim2,
-                        () => state.update(() => ch.fbkElim2 = !ch.fbkElim2)),
+                    _miniToggle('FBK 2', ch.fbkElim2, () {
+                      state.update(() {
+                        final next = !ch.fbkElim2;
+                        ch.fbkElim2 = next;
+                        if (next) ch.fbkElim1 = false;
+                      });
+                    }),
                     const SizedBox(width: 4),
                     _miniToggle('PST MUTE', ch.pstMute,
                         () => state.update(() => ch.pstMute = !ch.pstMute)),
@@ -814,10 +827,199 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
     );
   }
 
+  Widget _groupBox({required String title, Widget? trailing, required Widget child}) {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: MixerTheme.bgPanel.withValues(alpha: 0.42),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: const Color(0xFF9AA4B2), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                  color: MixerTheme.amber,
+                ),
+              ),
+              if (trailing != null) trailing,
+            ],
+          ),
+          const SizedBox(height: 4),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFirMenuButton() {
+    const firActions = ['Wizard', 'Import FIR', 'View FIR', 'Save FIR'];
+    return Tooltip(
+      message: 'Left Name: Flat; Right Name: Flat',
+      child: PopupMenuButton<String>(
+        color: MixerTheme.bgPanel,
+        tooltip: 'Left Name: Flat; Right Name: Flat',
+        onSelected: (value) => _showPresetNotice('FIR: $value'),
+        itemBuilder: (context) => firActions.expand((action) {
+          return [
+            PopupMenuItem<String>(
+              value: '$action → Left',
+              child: Text('$action — Left', style: const TextStyle(fontSize: 12)),
+            ),
+            PopupMenuItem<String>(
+              value: '$action → Right',
+              child: Text('$action — Right', style: const TextStyle(fontSize: 12)),
+            ),
+          ];
+        }).toList(),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: MixerTheme.bgControlOff,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: MixerTheme.borderLight),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('FIR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              Icon(Icons.arrow_drop_down, size: 14, color: MixerTheme.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showGeqDialog() async {
+    const labels = [
+      '20', '25', '31', '40', '50', '63', '80', '100', '125', '160', '200', '250',
+      '315', '400', '500', '630', '800', '1k', '1.25k', '1.6k', '2k', '2.5k', '3.15k',
+      '4k', '5k', '6.3k', '8k', '10k', '12.5k', '16k', '20k',
+    ];
+    final m = state.mainBus;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return Dialog(
+            backgroundColor: MixerTheme.bgRecessed,
+            insetPadding: const EdgeInsets.all(24),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      const Text(
+                        'MAIN — 31-Band Graphic EQ (GEQ)',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: MixerTheme.amber),
+                      ),
+                      const Spacer(),
+                      _miniToggle('GEQ ${m.geqEnabled ? 'ON' : 'OFF'}', m.geqEnabled, () {
+                        state.update(() => m.geqEnabled = !m.geqEnabled);
+                        setDialogState(() {});
+                      }),
+                      const SizedBox(width: 6),
+                      _miniToggle('GEQ FLAT', false, () {
+                        state.update(() => m.geqBands = List.filled(31, 0.0));
+                        setDialogState(() {});
+                      }),
+                      const SizedBox(width: 6),
+                      _miniToggle('Load GEQ', false, () => _showPresetNotice('Load GEQ')),
+                      const SizedBox(width: 6),
+                      _miniToggle('Save GEQ', false, () => _showPresetNotice('Save GEQ')),
+                      const SizedBox(width: 10),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: MixerTheme.textPrimary),
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: List.generate(31, (i) {
+                          final val = m.geqBands[i];
+                          return Container(
+                            width: 38,
+                            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            decoration: BoxDecoration(
+                              color: MixerTheme.bgPanel,
+                              borderRadius: BorderRadius.circular(3),
+                              border: Border.all(color: MixerTheme.border),
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  val == 0 ? '0' : val.toStringAsFixed(1),
+                                  style: const TextStyle(fontSize: 9.5, fontFamily: 'monospace'),
+                                ),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onDoubleTap: () {
+                                      state.update(() => m.geqBands[i] = 0.0);
+                                      setDialogState(() {});
+                                    },
+                                    child: RotatedBox(
+                                      quarterTurns: 3,
+                                      child: Slider(
+                                        value: val.clamp(-12, 12),
+                                        min: -12,
+                                        max: 12,
+                                        divisions: 48,
+                                        activeColor: MixerTheme.amber,
+                                        onChanged: (v) {
+                                          state.update(() => m.geqBands[i] = (v * 2).round() / 2.0);
+                                          setDialogState(() {});
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  labels[i],
+                                  style: const TextStyle(fontSize: 9, color: MixerTheme.textSecondary),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildMainPanel() {
     final m = state.mainBus;
     final ratios = List.generate(32, (i) => '${i + 1}:1');
     const eqTypes = ['Peak', 'HighShelf', 'LowShelf'];
+    const mainSlopes = [
+      'Bypass',
+      '-6dB/Oct BW',
+      '-12dB/Oct BW',
+      '-12dB/Oct LR',
+      '-18dB/Oct BW',
+      '-24dB/Oct BW',
+      '-24dB/Oct LR',
+    ];
 
     return Container(
       margin: const EdgeInsets.all(4),
@@ -829,12 +1031,11 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
       ),
       child: Row(
         children: [
-          // Col 1: Polarity, Delay, DYN (grouped), CMP (grouped)
+          // Col 1: Polarity, Delay, DYN (boxed), CMP (boxed)
           SizedBox(
-            width: 190,
+            width: 196,
             child: ListView(
               children: [
-                // Polarity standalone
                 Row(
                   children: [
                     const Text('POLARITY', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: MixerTheme.textSecondary)),
@@ -852,79 +1053,65 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                   defaultValue: 0,
                   decimals: 2,
                 ),
-                const Divider(color: MixerTheme.border, height: 10),
-                // DYN FILTER grouped
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('DYN FILTER', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    _miniToggle(m.dynFilterEnabled ? 'ON' : 'OFF', m.dynFilterEnabled,
-                        () => state.update(() => m.dynFilterEnabled = !m.dynFilterEnabled)),
-                  ],
+                const SizedBox(height: 6),
+                _groupBox(
+                  title: 'DYN FILTER',
+                  trailing: _miniToggle(m.dynFilterEnabled ? 'ON' : 'OFF', m.dynFilterEnabled,
+                      () => state.update(() => m.dynFilterEnabled = !m.dynFilterEnabled)),
+                  child: Column(
+                    children: [
+                      _compactSlider('Lo-Boost %', m.loBoostPct, 0, 100,
+                          (v) => state.update(() => m.loBoostPct = v.roundToDouble()),
+                          defaultValue: 0, divisions: 100, decimals: 0),
+                      _compactSlider('Hi-Boost %', m.hiBoostPct, 0, 100,
+                          (v) => state.update(() => m.hiBoostPct = v.roundToDouble()),
+                          defaultValue: 0, divisions: 100, decimals: 0),
+                    ],
+                  ),
                 ),
-                _compactSlider(
-                  'Lo-Boost %',
-                  m.loBoostPct,
-                  0,
-                  100,
-                  (v) => state.update(() => m.loBoostPct = v.roundToDouble()),
-                  defaultValue: 0,
-                  divisions: 100,
-                  decimals: 0,
+                const SizedBox(height: 6),
+                _groupBox(
+                  title: 'CMP',
+                  trailing: _miniToggle(m.cmpEnabled ? 'ON' : 'OFF', m.cmpEnabled,
+                      () => state.update(() => m.cmpEnabled = !m.cmpEnabled)),
+                  child: Column(
+                    children: [
+                      _compactSlider('THR (dBfs)', m.cmpThreshold.clamp(-30, 0), -30, 0,
+                          (v) => state.update(() => m.cmpThreshold = (v * 5).round() / 5.0),
+                          defaultValue: 0, divisions: 150, decimals: 1),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('RTO (I:O)', style: TextStyle(fontSize: 11.5, color: MixerTheme.textSecondary)),
+                          DropdownButton<String>(
+                            value: ratios.contains(m.cmpRatio) ? m.cmpRatio : '32:1',
+                            isDense: true,
+                            dropdownColor: MixerTheme.bgPanel,
+                            style: const TextStyle(fontSize: 11.5, color: MixerTheme.textPrimary),
+                            items: ratios.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+                            onChanged: (v) {
+                              if (v != null) state.update(() => m.cmpRatio = v);
+                            },
+                          ),
+                        ],
+                      ),
+                      _compactSlider('KNEE (%)', m.cmpKnee.clamp(0, 100), 0, 100,
+                          (v) => state.update(() => m.cmpKnee = v.roundToDouble()),
+                          defaultValue: 0, divisions: 100, decimals: 0),
+                      _compactSlider('REL (sec)', m.cmpReleaseSec.clamp(0.1, 15.0), 0.1, 15.0,
+                          (v) => state.update(() => m.cmpReleaseSec = _nearestIn(_cmpRelSteps, v)),
+                          defaultValue: 0.3, decimals: 2),
+                      _compactSlider('ATK (ms)', m.cmpAttackMs.clamp(0.1, 1000.0), 0.1, 1000.0,
+                          (v) => state.update(() => m.cmpAttackMs = _nearestIn(_cmpAtkSteps, v)),
+                          defaultValue: 50, decimals: 1),
+                    ],
+                  ),
                 ),
-                _compactSlider(
-                  'Hi-Boost %',
-                  m.hiBoostPct,
-                  0,
-                  100,
-                  (v) => state.update(() => m.hiBoostPct = v.roundToDouble()),
-                  defaultValue: 0,
-                  divisions: 100,
-                  decimals: 0,
-                ),
-                const Divider(color: MixerTheme.border, height: 10),
-                // CMP grouped (same exact parameters as INPUT)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('CMP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    _miniToggle(m.cmpEnabled ? 'ON' : 'OFF', m.cmpEnabled,
-                        () => state.update(() => m.cmpEnabled = !m.cmpEnabled)),
-                  ],
-                ),
-                _compactSlider('THR (dBfs)', m.cmpThreshold.clamp(-30, 0), -30, 0,
-                    (v) => state.update(() => m.cmpThreshold = (v * 5).round() / 5.0),
-                    defaultValue: 0, divisions: 150, decimals: 1),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('RTO (I:O)', style: TextStyle(fontSize: 11.5, color: MixerTheme.textSecondary)),
-                    DropdownButton<String>(
-                      value: ratios.contains(m.cmpRatio) ? m.cmpRatio : '32:1',
-                      isDense: true,
-                      dropdownColor: MixerTheme.bgPanel,
-                      style: const TextStyle(fontSize: 11.5, color: MixerTheme.textPrimary),
-                      items: ratios.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-                      onChanged: (v) {
-                        if (v != null) state.update(() => m.cmpRatio = v);
-                      },
-                    ),
-                  ],
-                ),
-                _compactSlider('KNEE (%)', m.cmpKnee.clamp(0, 100), 0, 100,
-                    (v) => state.update(() => m.cmpKnee = v.roundToDouble()),
-                    defaultValue: 0, divisions: 100, decimals: 0),
-                _compactSlider('REL (sec)', m.cmpReleaseSec.clamp(0.1, 15.0), 0.1, 15.0,
-                    (v) => state.update(() => m.cmpReleaseSec = _nearestIn(_cmpRelSteps, v)),
-                    defaultValue: 0.3, decimals: 2),
-                _compactSlider('ATK (ms)', m.cmpAttackMs.clamp(0.1, 1000.0), 0.1, 1000.0,
-                    (v) => state.update(() => m.cmpAttackMs = _nearestIn(_cmpAtkSteps, v)),
-                    defaultValue: 50, decimals: 1),
               ],
             ),
           ),
           const VerticalDivider(color: MixerTheme.border, width: 10),
-          // Col 2: 8-Band EQ Controls
+          // Col 2: 8-Band EQ Controls (exact 20-20000 step 1, gain -12..12 step 0.5, Q 0.3..20 step 0.1)
           SizedBox(
             width: 205,
             child: ListView(
@@ -982,7 +1169,8 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                           ],
                         ),
                         _compactSlider('Freq [Hz]', b.freqHz, 20, 20000,
-                            (v) => state.update(() => b.freqHz = v), defaultValue: 1000),
+                            (v) => state.update(() => b.freqHz = v.roundToDouble()),
+                            defaultValue: 1000, decimals: 0),
                         _compactSlider('Gain [dB]', b.gainDb, -12, 12,
                             (v) => state.update(() => b.gainDb = (v * 2).round() / 2.0),
                             defaultValue: 0, divisions: 48, showCenterMark: true),
@@ -997,41 +1185,65 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
             ),
           ),
           const VerticalDivider(color: MixerTheme.border, width: 10),
-          // Col 3: Upgraded EQ Graph + GEQ / Ext IR / FIR / FBK ELIM + Simple HPF / LPF / Freq Disp
+          // Col 3: Graph + GEQ / VIEW / EDIT / Ext IR / FIR / FBK + HPF/LPF with Slope/Type
           Expanded(
             child: Column(
               children: [
                 Expanded(
                   child: EqGraph(
                     bands: m.eqBands,
+                    geqBands: (m.geqEnabled && m.geqView) ? m.geqBands : null,
                     hpFilter: m.hpFilter,
                     lpFilter: m.lpFilter,
                     onBandChanged: (idx, freq, gain) {
                       state.update(() {
-                        m.eqBands[idx].freqHz = freq;
+                        m.eqBands[idx].freqHz = freq.roundToDouble();
                         m.eqBands[idx].gainDb = gain;
                       });
                     },
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Wrap(
-                  spacing: 6,
+                  spacing: 5,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _miniToggle('GEQ', m.geqEnabled, () => state.update(() => m.geqEnabled = !m.geqEnabled)),
-                    _miniToggle('Ext IR', m.extIrEnabled, () => state.update(() => m.extIrEnabled = !m.extIrEnabled)),
-                    _miniToggle('FIR', m.firEnabled, () => state.update(() => m.firEnabled = !m.firEnabled)),
-                    _miniToggle('FBK ELIM', m.fbkElimEnabled, () => state.update(() => m.fbkElimEnabled = !m.fbkElimEnabled)),
+                    _miniToggle('VIEW', m.geqView, () => state.update(() => m.geqView = !m.geqView)),
+                    _miniToggle('EDIT', false, _showGeqDialog),
+                    const SizedBox(width: 4),
+                    const Tooltip(
+                      message: 'FLAT',
+                      child: Text('Ext IR', style: TextStyle(fontSize: 11, color: MixerTheme.textSecondary)),
+                    ),
+                    Tooltip(
+                      message: 'Import IR',
+                      child: InkWell(
+                        onTap: () => _showPresetNotice('Import IR'),
+                        child: const Icon(Icons.folder_open, size: 18, color: MixerTheme.textPrimary),
+                      ),
+                    ),
+                    Tooltip(
+                      message: 'Enable/disable external IR plot',
+                      child: _miniToggle(m.extIrEnabled ? 'ON' : 'OFF', m.extIrEnabled,
+                          () => state.update(() => m.extIrEnabled = !m.extIrEnabled)),
+                    ),
+                    const SizedBox(width: 4),
+                    _buildFirMenuButton(),
+                    _miniToggle(m.firEnabled ? 'ON' : 'OFF', m.firEnabled,
+                        () => state.update(() => m.firEnabled = !m.firEnabled)),
+                    const SizedBox(width: 4),
+                    _miniToggle('FBK Eliminator', m.fbkElimEnabled,
+                        () => state.update(() => m.fbkElimEnabled = !m.fbkElimEnabled)),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Row(
                   children: [
                     _miniToggle('HPF', m.hpFilter.slopeType != 'Bypass', () {
                       state.update(() {
-                        m.hpFilter.slopeType = m.hpFilter.slopeType == 'Bypass' ? 'But 12' : 'Bypass';
+                        m.hpFilter.slopeType = m.hpFilter.slopeType == 'Bypass' ? '-12dB/Oct BW' : 'Bypass';
                       });
                     }),
                     const SizedBox(width: 4),
@@ -1048,10 +1260,21 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                         onChanged: (v) => state.update(() => m.hpFilter.freqHz = v),
                       ),
                     ),
+                    const SizedBox(width: 4),
+                    DropdownButton<String>(
+                      value: mainSlopes.contains(m.hpFilter.slopeType) ? m.hpFilter.slopeType : 'Bypass',
+                      isDense: true,
+                      dropdownColor: MixerTheme.bgPanel,
+                      style: const TextStyle(fontSize: 10.5, color: MixerTheme.textPrimary),
+                      items: mainSlopes.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                      onChanged: (v) {
+                        if (v != null) state.update(() => m.hpFilter.slopeType = v);
+                      },
+                    ),
                     const SizedBox(width: 8),
                     _miniToggle('LPF', m.lpFilter.slopeType != 'Bypass', () {
                       state.update(() {
-                        m.lpFilter.slopeType = m.lpFilter.slopeType == 'Bypass' ? 'But 12' : 'Bypass';
+                        m.lpFilter.slopeType = m.lpFilter.slopeType == 'Bypass' ? '-12dB/Oct BW' : 'Bypass';
                       });
                     }),
                     const SizedBox(width: 4),
@@ -1068,26 +1291,404 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
                         onChanged: (v) => state.update(() => m.lpFilter.freqHz = v),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Text('Freq Disp', style: TextStyle(fontSize: 10.5, color: MixerTheme.textSecondary)),
                     const SizedBox(width: 4),
-                    SizedBox(
-                      width: 118,
-                      child: _numericGainStepper(
-                        label: '',
-                        value: m.fbkFreqDispHz.clamp(2, 8),
-                        min: 2,
-                        max: 8,
-                        step: 0.5,
-                        defaultValue: 5,
-                        decimals: 1,
-                        suffix: ' Hz',
-                        onChanged: (v) => state.update(() => m.fbkFreqDispHz = v),
-                      ),
+                    DropdownButton<String>(
+                      value: mainSlopes.contains(m.lpFilter.slopeType) ? m.lpFilter.slopeType : 'Bypass',
+                      isDense: true,
+                      dropdownColor: MixerTheme.bgPanel,
+                      style: const TextStyle(fontSize: 10.5, color: MixerTheme.textPrimary),
+                      items: mainSlopes.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                      onChanged: (v) {
+                        if (v != null) state.update(() => m.lpFilter.slopeType = v);
+                      },
                     ),
                   ],
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuxPanel(int auxIndex) {
+    final aux = state.auxBuses[auxIndex];
+    final ratios = List.generate(32, (i) => '${i + 1}:1');
+    const eqTypes = ['Peak', 'HighShelf', 'LowShelf'];
+
+    return Container(
+      margin: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: MixerTheme.bgRecessed,
+        border: Border.all(color: MixerTheme.border),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        children: [
+          // Col 1: POLARITY, DELAY, CMP
+          SizedBox(
+            width: 190,
+            child: ListView(
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      auxIndex == 3 ? 'SUBW / AUX4' : 'AUX ${auxIndex + 1}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                        color: auxIndex == 3 ? const Color(0xFF9B59B6) : MixerTheme.amber,
+                      ),
+                    ),
+                    const Spacer(),
+                    _miniToggle('INV', aux.polarityInv,
+                        () => state.update(() => aux.polarityInv = !aux.polarityInv)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                _compactSlider(
+                  'Delay [ms]',
+                  aux.delayMs.clamp(0, 150),
+                  0,
+                  150,
+                  (v) => state.update(() => aux.delayMs = (v * 20).round() / 20.0),
+                  defaultValue: 0,
+                  decimals: 2,
+                ),
+                const Divider(color: MixerTheme.border, height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('CMP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    _miniToggle(aux.cmpEnabled ? 'ON' : 'OFF', aux.cmpEnabled,
+                        () => state.update(() => aux.cmpEnabled = !aux.cmpEnabled)),
+                  ],
+                ),
+                _compactSlider('THR (dBfs)', aux.cmpThreshold.clamp(-30, 0), -30, 0,
+                    (v) => state.update(() => aux.cmpThreshold = (v * 5).round() / 5.0),
+                    defaultValue: 0, divisions: 150, decimals: 1),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('RTO (I:O)', style: TextStyle(fontSize: 11.5, color: MixerTheme.textSecondary)),
+                    DropdownButton<String>(
+                      value: ratios.contains(aux.cmpRatio) ? aux.cmpRatio : '32:1',
+                      isDense: true,
+                      dropdownColor: MixerTheme.bgPanel,
+                      style: const TextStyle(fontSize: 11.5, color: MixerTheme.textPrimary),
+                      items: ratios.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+                      onChanged: (v) {
+                        if (v != null) state.update(() => aux.cmpRatio = v);
+                      },
+                    ),
+                  ],
+                ),
+                _compactSlider('KNEE (%)', aux.cmpKnee.clamp(0, 100), 0, 100,
+                    (v) => state.update(() => aux.cmpKnee = v.roundToDouble()),
+                    defaultValue: 0, divisions: 100, decimals: 0),
+                _compactSlider('REL (sec)', aux.cmpReleaseSec.clamp(0.1, 15.0), 0.1, 15.0,
+                    (v) => state.update(() => aux.cmpReleaseSec = _nearestIn(_cmpRelSteps, v)),
+                    defaultValue: 0.3, decimals: 2),
+                _compactSlider('ATK (ms)', aux.cmpAttackMs.clamp(0.1, 1000.0), 0.1, 1000.0,
+                    (v) => state.update(() => aux.cmpAttackMs = _nearestIn(_cmpAtkSteps, v)),
+                    defaultValue: 50, decimals: 1),
+              ],
+            ),
+          ),
+          const VerticalDivider(color: MixerTheme.border, width: 10),
+          // Col 2: FEEDBACK ELIMINATOR + 3-Band EQ
+          SizedBox(
+            width: 210,
+            child: ListView(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('FBK ELIM', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    _miniToggle(aux.fbkElimEnabled ? 'ON' : 'OFF', aux.fbkElimEnabled,
+                        () => state.update(() => aux.fbkElimEnabled = !aux.fbkElimEnabled)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                _numericGainStepper(
+                  label: 'Freq Disp [Hz]',
+                  value: aux.fbkFreqDispHz.clamp(2, 8),
+                  min: 2,
+                  max: 8,
+                  step: 0.5,
+                  defaultValue: 5,
+                  decimals: 1,
+                  suffix: ' Hz',
+                  onChanged: (v) => state.update(() => aux.fbkFreqDispHz = v),
+                ),
+                const Divider(color: MixerTheme.border, height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('EQ 1–3', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    Row(
+                      children: [
+                        _miniToggle('FLAT', false, () {
+                          state.update(() {
+                            for (final b in aux.eqBands) {
+                              b.gainDb = 0;
+                            }
+                          });
+                        }),
+                        const SizedBox(width: 4),
+                        _miniToggle(aux.eqEnabled ? 'ON' : 'OFF', aux.eqEnabled,
+                            () => state.update(() => aux.eqEnabled = !aux.eqEnabled)),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                ...List.generate(aux.eqBands.length, (i) {
+                  final b = aux.eqBands[i];
+                  final color = MixerTheme.eqBandColors[i % MixerTheme.eqBandColors.length];
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: MixerTheme.bgPanel,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(color: color, width: 1.1),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('EQ ${i + 1}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: color)),
+                            DropdownButton<String>(
+                              value: eqTypes.contains(b.type) ? b.type : 'Peak',
+                              isDense: true,
+                              dropdownColor: MixerTheme.bgPanel,
+                              style: const TextStyle(fontSize: 10.5, color: MixerTheme.textPrimary),
+                              items: eqTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                              onChanged: (v) {
+                                if (v != null) state.update(() => b.type = v);
+                              },
+                            ),
+                            _miniToggle(b.enabled ? 'ON' : 'OFF', b.enabled,
+                                () => state.update(() => b.enabled = !b.enabled)),
+                          ],
+                        ),
+                        _compactSlider('Freq [Hz]', b.freqHz, 20, 20000,
+                            (v) => state.update(() => b.freqHz = v), defaultValue: [400.0, 800.0, 1600.0][i]),
+                        _compactSlider('Gain [dB]', b.gainDb, -12, 12,
+                            (v) => state.update(() => b.gainDb = (v * 2).round() / 2.0),
+                            defaultValue: 0, divisions: 48, showCenterMark: true),
+                        _compactSlider('Q', b.q, 0.3, 20.0,
+                            (v) => state.update(() => b.q = (v * 10).round() / 10.0),
+                            defaultValue: 1.0, divisions: 197),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          const VerticalDivider(color: MixerTheme.border, width: 10),
+          // Col 3: Graph + HPF / LPF / GRAPHIC EQ / Ext IR
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(
+                  child: EqGraph(
+                    bands: aux.eqBands,
+                    hpFilter: aux.hpFilter,
+                    lpFilter: aux.lpFilter,
+                    onBandChanged: (idx, freq, gain) {
+                      state.update(() {
+                        aux.eqBands[idx].freqHz = freq;
+                        aux.eqBands[idx].gainDb = gain;
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _miniToggle('HPF', aux.hpFilter.slopeType != 'Bypass', () {
+                      state.update(() {
+                        aux.hpFilter.slopeType = aux.hpFilter.slopeType == 'Bypass' ? 'But 12' : 'Bypass';
+                      });
+                    }),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _numericGainStepper(
+                        label: '',
+                        value: aux.hpFilter.freqHz.clamp(20, 20000),
+                        min: 20,
+                        max: 20000,
+                        step: 1,
+                        defaultValue: 100,
+                        decimals: 0,
+                        suffix: ' Hz',
+                        onChanged: (v) => state.update(() => aux.hpFilter.freqHz = v),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _miniToggle('LPF', aux.lpFilter.slopeType != 'Bypass', () {
+                      state.update(() {
+                        aux.lpFilter.slopeType = aux.lpFilter.slopeType == 'Bypass' ? 'But 12' : 'Bypass';
+                      });
+                    }),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _numericGainStepper(
+                        label: '',
+                        value: aux.lpFilter.freqHz.clamp(20, 20000),
+                        min: 20,
+                        max: 20000,
+                        step: 1,
+                        defaultValue: 10000,
+                        decimals: 0,
+                        suffix: ' Hz',
+                        onChanged: (v) => state.update(() => aux.lpFilter.freqHz = v),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _miniToggle('GEQ', aux.geqEnabled,
+                        () => state.update(() => aux.geqEnabled = !aux.geqEnabled)),
+                    const SizedBox(width: 4),
+                    _miniToggle('Ext IR', aux.extIrEnabled,
+                        () => state.update(() => aux.extIrEnabled = !aux.extIrEnabled)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSetupPanel() {
+    const setupMenu = [
+      'CONNECTION',
+      'ACCESS POINT',
+      'WLAN',
+      'LAN',
+      'FW UPDATE',
+      'NAME EDIT',
+    ];
+    final devices = [
+      ['192.168.0.100', 'LAN', 'M16A', 'M16', '6935390C342F', 'Off-line'],
+      ['192.168.0.1', 'WLAN', 'M16A', 'M16', '6935390C342F', 'Off-line'],
+    ];
+
+    return Container(
+      margin: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: MixerTheme.bgRecessed,
+        border: Border.all(color: MixerTheme.border),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        children: [
+          // Device table + Host Address + SEARCH
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: MixerTheme.bgDarkest,
+                      border: Border.all(color: MixerTheme.borderLight),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          color: MixerTheme.bgPanel,
+                          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                          child: const Row(
+                            children: [
+                              Expanded(flex: 2, child: Text('IP ADDRESS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                              Expanded(child: Text('MODE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                              Expanded(child: Text('MODEL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                              Expanded(child: Text('NAME', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                              Expanded(flex: 2, child: Text('UNIQUE ID', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                              Expanded(child: Text('STATUS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                            ],
+                          ),
+                        ),
+                        ...devices.map((row) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                            decoration: const BoxDecoration(
+                              border: Border(bottom: BorderSide(color: MixerTheme.border)),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(flex: 2, child: Text(row[0], style: const TextStyle(fontSize: 11, fontFamily: 'monospace'))),
+                                Expanded(child: Text(row[1], style: const TextStyle(fontSize: 11))),
+                                Expanded(child: Text(row[2], style: const TextStyle(fontSize: 11))),
+                                Expanded(child: Text(row[3], style: const TextStyle(fontSize: 11))),
+                                Expanded(flex: 2, child: Text(row[4], style: const TextStyle(fontSize: 10.5, fontFamily: 'monospace'))),
+                                Expanded(child: Text(row[5], style: const TextStyle(fontSize: 11, color: MixerTheme.textSecondary))),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: MixerTheme.bgPanel,
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(color: MixerTheme.borderLight),
+                      ),
+                      child: const Text(
+                        'Host Address: 192.168.10.3',
+                        style: TextStyle(fontSize: 11.5, fontFamily: 'monospace'),
+                      ),
+                    ),
+                    const Spacer(),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: MixerTheme.amber,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      ),
+                      onPressed: () => _showPresetNotice('Searching for Marani M16...'),
+                      icon: const Icon(Icons.search, size: 18),
+                      label: const Text('SEARCH', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          // Right SETUP menu buttons
+          SizedBox(
+            width: 130,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: setupMenu.asMap().entries.map((entry) {
+                final active = entry.key == 0;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: _miniToggle(
+                    entry.value,
+                    active,
+                    () => _showPresetNotice('SETUP: ${entry.value}'),
+                  ),
+                );
+              }).toList(),
             ),
           ),
         ],
@@ -1439,9 +2040,133 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
           ),
           const SizedBox(width: 6),
           Expanded(
+            flex: 2,
             child: _fxCard('FX2: DELAY', [
-              _compactSlider('Delay [ms]', fx.delayMs, 1, 1000, (v) => state.update(() => fx.delayMs = v), defaultValue: 100),
-              _compactSlider('Feedback %', fx.delayFeedback, 0, 100, (v) => state.update(() => fx.delayFeedback = v), defaultValue: 50),
+              Row(
+                children: [
+                  _miniToggle('BPM', false, () => _showPresetNotice('BPM Calculator')),
+                  const SizedBox(width: 4),
+                  _miniToggle('TAP', true, () => _showPresetNotice('TAP Tempo')),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _numericGainStepper(
+                      label: 'Delay [ms]',
+                      value: fx.delayMs.clamp(0, 680),
+                      min: 0,
+                      max: 680,
+                      step: 0.05,
+                      defaultValue: 100,
+                      decimals: 2,
+                      onChanged: (v) => state.update(() => fx.delayMs = v),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _numericGainStepper(
+                label: 'Feedback [%]',
+                value: fx.delayFeedback.clamp(0, 100),
+                min: 0,
+                max: 100,
+                step: 1,
+                defaultValue: 50,
+                decimals: 0,
+                suffix: ' %',
+                onChanged: (v) => state.update(() => fx.delayFeedback = v),
+              ),
+              const Divider(color: MixerTheme.border, height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _numericGainStepper(
+                      label: 'HPF [Hz]',
+                      value: fx.delayHp.freqHz.clamp(20, 20000),
+                      min: 20,
+                      max: 20000,
+                      step: 1,
+                      defaultValue: 250,
+                      decimals: 0,
+                      onChanged: (v) => state.update(() => fx.delayHp.freqHz = v),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  DropdownButton<String>(
+                    value: fxSlopes.contains(fx.delayHp.slopeType) ? fx.delayHp.slopeType : 'Bypass',
+                    isDense: true,
+                    dropdownColor: MixerTheme.bgPanel,
+                    style: const TextStyle(fontSize: 10, color: MixerTheme.textPrimary),
+                    items: fxSlopes.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                    onChanged: (v) {
+                      if (v != null) state.update(() => fx.delayHp.slopeType = v);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: _numericGainStepper(
+                      label: 'LPF [Hz]',
+                      value: fx.delayLp.freqHz.clamp(20, 20000),
+                      min: 20,
+                      max: 20000,
+                      step: 1,
+                      defaultValue: 4000,
+                      decimals: 0,
+                      onChanged: (v) => state.update(() => fx.delayLp.freqHz = v),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  DropdownButton<String>(
+                    value: fxSlopes.contains(fx.delayLp.slopeType) ? fx.delayLp.slopeType : 'Bypass',
+                    isDense: true,
+                    dropdownColor: MixerTheme.bgPanel,
+                    style: const TextStyle(fontSize: 10, color: MixerTheme.textPrimary),
+                    items: fxSlopes.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                    onChanged: (v) {
+                      if (v != null) state.update(() => fx.delayLp.slopeType = v);
+                    },
+                  ),
+                ],
+              ),
+              const Divider(color: MixerTheme.border, height: 8),
+              _miniToggle('EQ Peak', fx.delayEqEnabled,
+                  () => state.update(() => fx.delayEqEnabled = !fx.delayEqEnabled)),
+              const SizedBox(height: 4),
+              _numericGainStepper(
+                label: 'Freq [Hz]',
+                value: fx.delayEqBand.freqHz.clamp(20, 20000),
+                min: 20,
+                max: 20000,
+                step: 1,
+                defaultValue: 1000,
+                decimals: 0,
+                onChanged: (v) => state.update(() => fx.delayEqBand.freqHz = v),
+              ),
+              const SizedBox(height: 4),
+              _numericGainStepper(
+                label: 'Gain [dB]',
+                value: fx.delayEqBand.gainDb.clamp(-12, 12),
+                min: -12,
+                max: 12,
+                step: 0.5,
+                defaultValue: 0,
+                decimals: 1,
+                showPlus: true,
+                onChanged: (v) => state.update(() => fx.delayEqBand.gainDb = v),
+              ),
+              const SizedBox(height: 4),
+              _numericGainStepper(
+                label: 'Q',
+                value: fx.delayEqBand.q.clamp(0.3, 20),
+                min: 0.3,
+                max: 20,
+                step: 0.1,
+                defaultValue: 1.0,
+                decimals: 1,
+                onChanged: (v) => state.update(() => fx.delayEqBand.q = v),
+              ),
             ]),
           ),
           const SizedBox(width: 6),
@@ -1724,17 +2449,66 @@ class _MixerHomeScreenState extends State<MixerHomeScreen> {
             ),
           if (state.showMainFader) ...[
             const SizedBox(width: 6),
-            // MAIN Master (+12 dB max)
-            FaderStrip(
-              label: 'MAIN',
-              subLabel: 'L/R',
-              dbText: state.mainBus.faderDbText,
-              level: state.mainBus.faderLevel,
-              mute: state.mainBus.mute,
-              isMaster: true,
-              resetValue: 5.0 / 6.0,
-              onLevelChanged: state.setMainFader,
-              onMuteToggle: state.toggleMainMute,
+            // MAIN L & R Master Faders (+12 dB max) with M and LINK
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                color: MixerTheme.bgPanel.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: MixerTheme.amber.withValues(alpha: 0.55), width: 1.2),
+              ),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        FaderStrip(
+                          label: 'MAIN L',
+                          subLabel: 'OUT',
+                          dbText: _formatSendDb(state.mainBus.faderLevel, isMainBus: true),
+                          level: state.mainBus.faderLevel,
+                          mute: state.mainBus.mute,
+                          isMaster: false,
+                          resetValue: 5.0 / 6.0,
+                          onLevelChanged: state.setMainFader,
+                          onMuteToggle: state.toggleMainMute,
+                        ),
+                        FaderStrip(
+                          label: 'MAIN R',
+                          subLabel: 'OUT',
+                          dbText: _formatSendDb(state.mainBus.faderRightLevel, isMainBus: true),
+                          level: state.mainBus.faderRightLevel,
+                          mute: state.mainBus.mute,
+                          isMaster: false,
+                          resetValue: 5.0 / 6.0,
+                          onLevelChanged: state.setMainRightFader,
+                          onMuteToggle: state.toggleMainMute,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _miniToggle(
+                          'M',
+                          state.mainBus.mute,
+                          state.toggleMainMute,
+                          activeColor: MixerTheme.meterRed,
+                        ),
+                        const SizedBox(width: 6),
+                        _miniToggle(
+                          'LINK',
+                          state.mainBus.link,
+                          () => state.update(() => state.mainBus.link = !state.mainBus.link),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ],

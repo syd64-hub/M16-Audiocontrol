@@ -162,6 +162,7 @@ class ChannelState {
 
 class MainBusState {
   double faderLevel = 0.83; // 0 dB approx
+  double faderRightLevel = 0.83;
   bool mute = false;
   bool link = true;
   bool polarityInv = false;
@@ -180,6 +181,8 @@ class MainBusState {
 
   bool eqEnabled = false;
   bool geqEnabled = false;
+  bool geqView = false;
+  List<double> geqBands = List.filled(31, 0.0);
   bool extIrEnabled = false;
   bool firEnabled = false;
   bool fbkElimEnabled = false;
@@ -207,6 +210,37 @@ class MainBusState {
   }
 }
 
+class AuxBusState {
+  final int index; // 1..4
+  bool polarityInv = false;
+  double delayMs = 0;
+
+  bool cmpEnabled = false;
+  double cmpThreshold = 0;
+  String cmpRatio = '32:1';
+  double cmpKnee = 0;
+  double cmpReleaseSec = 0.3;
+  double cmpAttackMs = 50;
+
+  bool fbkElimEnabled = false;
+  double fbkFreqDispHz = 5;
+
+  bool eqEnabled = false;
+  bool geqEnabled = false;
+  bool extIrEnabled = false;
+
+  CrossoverFilter hpFilter = CrossoverFilter(freqHz: 100);
+  CrossoverFilter lpFilter = CrossoverFilter(freqHz: 10000);
+
+  List<EqBand> eqBands = [
+    EqBand(freqHz: 400),
+    EqBand(freqHz: 800),
+    EqBand(freqHz: 1600),
+  ];
+
+  AuxBusState({required this.index});
+}
+
 class FxState {
   // FX1: Reverb
   double reverbDensity = 50;
@@ -228,6 +262,8 @@ class FxState {
   double delayFeedback = 50;
   CrossoverFilter delayHp = CrossoverFilter(freqHz: 250);
   CrossoverFilter delayLp = CrossoverFilter(freqHz: 4000);
+  bool delayEqEnabled = true;
+  EqBand delayEqBand = EqBand(freqHz: 1000);
   double delayReturn = 0.0;
   bool delayMute = false;
 
@@ -257,6 +293,8 @@ class MixerState extends ChangeNotifier {
   final List<ChannelState> channels =
       List.generate(16, (i) => ChannelState(index: i + 1));
   final MainBusState mainBus = MainBusState();
+  final List<AuxBusState> auxBuses =
+      List.generate(4, (i) => AuxBusState(index: i + 1));
   final FxState fx = FxState();
 
   bool connected = false;
@@ -456,7 +494,20 @@ class MixerState extends ChangeNotifier {
   }
 
   void setMainFader(double value) {
-    mainBus.faderLevel = value.clamp(0.0, 1.0);
+    final v = value.clamp(0.0, 1.0);
+    mainBus.faderLevel = v;
+    if (mainBus.link) {
+      mainBus.faderRightLevel = v;
+    }
+    notifyListeners();
+  }
+
+  void setMainRightFader(double value) {
+    final v = value.clamp(0.0, 1.0);
+    mainBus.faderRightLevel = v;
+    if (mainBus.link) {
+      mainBus.faderLevel = v;
+    }
     notifyListeners();
   }
 
